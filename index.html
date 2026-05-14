@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Constantinople 1453 — コンスタンティノープル陥落</title>
+<meta name="description" content="1453年、オスマン帝国のメフメト2世が1000年の城壁に挑む。テオドシウスの三重城壁を守り、ギリシャ火で敵を焼き払え！歴史タワーディフェンス。JP/EN対応。">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Georgia','Times New Roman',serif;background:#0d0a07}
+canvas{display:block;touch-action:none}
+
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#ui>*{pointer-events:auto}
+
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;width:100%;max-width:520px}
+.screen.active{display:flex}
+
+.title-text{font-size:clamp(22px,5vw,40px);color:#D4A947;text-shadow:2px 2px 6px rgba(0,0,0,0.8);margin-bottom:4px;font-weight:bold;letter-spacing:2px}
+.subtitle{font-size:clamp(13px,2.8vw,18px);color:#F5E6CA;opacity:0.85;margin-bottom:6px}
+.year-text{font-size:clamp(18px,4vw,28px);color:#C62828;font-weight:bold;margin-bottom:16px;letter-spacing:4px}
+
+.btn{
+  background:linear-gradient(180deg,#8B1A1A,#5C1111);
+  color:#F5E6CA;border:2px solid #D4A947;
+  padding:14px 40px;font-size:clamp(15px,3.2vw,20px);
+  border-radius:8px;cursor:pointer;font-family:inherit;
+  text-shadow:1px 1px 2px rgba(0,0,0,0.4);
+  box-shadow:0 4px 12px rgba(0,0,0,0.5);
+  transition:transform 0.15s,box-shadow 0.15s;
+  margin:6px;letter-spacing:1px;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,0.6)}
+.btn:active{transform:translateY(1px)}
+.btn-sm{padding:8px 20px;font-size:clamp(11px,2.2vw,15px)}
+
+.info-text{color:#F5E6CA;font-size:clamp(11px,2.3vw,15px);line-height:1.7;max-width:440px;margin:10px 0;opacity:0.9}
+.info-text em{color:#D4A947;font-style:normal}
+.info-text strong{color:#C62828}
+
+.hud{
+  position:absolute;top:0;left:0;width:100%;
+  padding:8px 14px;display:none;justify-content:space-between;align-items:center;
+  background:linear-gradient(180deg,rgba(13,10,7,0.92) 60%,transparent);
+  color:#F5E6CA;font-size:clamp(12px,2.5vw,15px);
+  pointer-events:none;z-index:10;
+}
+.hud-l,.hud-r{display:flex;gap:14px;align-items:center}
+.hud-gold{color:#D4A947;font-weight:bold}
+.hud-wave{color:#C62828}
+
+.bar{
+  position:absolute;bottom:0;left:0;width:100%;
+  padding:8px 10px;display:none;justify-content:center;align-items:center;gap:6px;
+  background:linear-gradient(0deg,rgba(13,10,7,0.92) 60%,transparent);
+  pointer-events:auto;z-index:10;flex-wrap:wrap;
+}
+.db{
+  background:rgba(44,34,24,0.85);border:1px solid #8B7D2E;
+  border-radius:8px;padding:7px 10px;cursor:pointer;
+  color:#F5E6CA;font-size:clamp(10px,2vw,13px);
+  transition:background 0.15s,border-color 0.15s;text-align:center;
+  min-width:56px;user-select:none;
+}
+.db:hover{background:rgba(139,26,26,0.4);border-color:#D4A947}
+.db.sel{background:rgba(139,26,26,0.6);border-color:#F0D080;box-shadow:0 0 10px rgba(212,169,71,0.3)}
+.db .ico{font-size:20px;display:block;margin-bottom:2px}
+.db .cst{color:#D4A947;font-size:10px}
+
+.result-box{
+  background:rgba(13,10,7,0.92);border:2px solid #D4A947;
+  border-radius:12px;padding:20px;margin:12px 0;width:100%;max-width:420px;
+}
+
+.lang-sw{
+  position:fixed;top:8px;right:8px;z-index:100;
+  display:flex;gap:2px;background:rgba(13,10,7,0.8);
+  border:1px solid #3d3428;border-radius:6px;padding:2px;
+}
+.lang-btn{
+  background:transparent;border:none;color:#8B7D6B;
+  font-size:11px;padding:4px 8px;border-radius:4px;cursor:pointer;
+  font-family:inherit;transition:background 0.15s,color 0.15s;
+}
+.lang-btn.active{background:#8B1A1A;color:#F5E6CA}
+
+.wb{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;z-index:20;opacity:0;text-align:center;
+  transition:opacity 0.4s;
+}
+.wb.show{opacity:1}
+.wb-t{font-size:clamp(26px,5.5vw,44px);color:#D4A947;font-weight:bold;text-shadow:3px 3px 8px rgba(0,0,0,0.9);letter-spacing:3px}
+.wb-s{font-size:clamp(12px,2.5vw,16px);color:#F5E6CA;display:block;margin-top:6px}
+</style>
+</head>
+<body>
+
+<div class="lang-sw">
+  <button class="lang-btn active" onclick="setLang('ja')">JP</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+
+<canvas id="c"></canvas>
+
+<div id="ui">
+  <div id="scr-title" class="screen active">
+    <div class="title-text" data-i18n="title">コンスタンティノープル</div>
+    <div class="subtitle" data-i18n="subtitle">陥落</div>
+    <div class="year-text">1453</div>
+    <div class="info-text" data-i18n="intro"></div>
+    <button class="btn" onclick="beginGame()" data-i18n="start">城壁を守れ</button>
+    <div class="info-text" style="font-size:10px;opacity:0.4;margin-top:18px" data-i18n="credit"></div>
+  </div>
+
+  <div id="hud" class="hud">
+    <div class="hud-l">
+      <span class="hud-gold" id="h-gold">💰 500</span>
+      <span class="hud-wave" id="h-wave">⚔️ Wave 1/8</span>
+    </div>
+    <div class="hud-r">
+      <span id="h-hp" style="color:#A89B8C">🏰 100%</span>
+      <span id="h-day" style="color:#E8D5B7"></span>
+    </div>
+  </div>
+
+  <div id="bar" class="bar">
+    <div class="db" onclick="selDef(0)" id="d0"><span class="ico">🏹</span><span data-i18n="archer">弓兵</span><span class="cst">50💰</span></div>
+    <div class="db" onclick="selDef(1)" id="d1"><span class="ico">🔥</span><span data-i18n="greekfire">ギリシャ火</span><span class="cst">120💰</span></div>
+    <div class="db" onclick="selDef(2)" id="d2"><span class="ico">💣</span><span data-i18n="cannon">大砲</span><span class="cst">200💰</span></div>
+    <div class="db" onclick="selDef(3)" id="d3"><span class="ico">🛡️</span><span data-i18n="wall">補強</span><span class="cst">80💰</span></div>
+    <div class="db" onclick="selDef(4)" id="d4"><span class="ico">⛓️</span><span data-i18n="chain">鎖封鎖</span><span class="cst">150💰</span></div>
+    <div class="db" onclick="selDef(5)" id="d5"><span class="ico">⚔️</span><span data-i18n="militia">民兵</span><span class="cst">60💰</span></div>
+  </div>
+
+  <div id="wb" class="wb"><div class="wb-t" id="wb-t"></div><div class="wb-s" id="wb-s"></div></div>
+
+  <div id="scr-end" class="screen">
+    <div id="end-title" class="title-text"></div>
+    <div class="result-box">
+      <div id="end-icon" style="font-size:52px;margin-bottom:8px"></div>
+      <div id="end-score" style="font-size:clamp(18px,4vw,28px);color:#D4A947;font-weight:bold"></div>
+      <div id="end-sub" style="font-size:clamp(11px,2.3vw,14px);color:#F5E6CA;opacity:0.7;margin-top:6px"></div>
+    </div>
+    <div id="end-hist" class="info-text"></div>
+    <button class="btn" onclick="location.reload()" data-i18n="retry">もう一度</button>
+    <button class="btn btn-sm" onclick="location.href='https://pndshch.github.io/'" data-i18n="hub">Pinda Lab へ</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ═══════════════ i18n ═══════════════ */
+const I={ja:{
+title:'コンスタンティノープル',subtitle:'陥落',
+intro:'<em>1453年5月</em>、21歳のスルタン<strong>メフメト2世</strong>が率いる8万のオスマン軍が、1000年間破られなかった<em>テオドシウスの三重城壁</em>に挑む。<br><br>皇帝<strong>コンスタンティノス11世</strong>の7000の守備兵として、城壁にユニットを配置し、53日間の包囲を生き延びろ。<br><br>🏹 弓兵・🔥 ギリシャ火・💣 大砲を城壁に、⚔️ 民兵を前線に、⛓️ 鎖を海に配置。タップで設置。',
+start:'城壁を守れ',credit:'1まいHTML・ライブラリなし・JP/EN — Pinda Lab',
+archer:'弓兵',greekfire:'ギリシャ火',cannon:'大砲',wall:'補強',chain:'鎖封鎖',militia:'民兵',
+retry:'もう一度',hub:'Pinda Lab へ',
+wn:['4月6日 — 先遣隊','4月12日 — 大砲攻撃','4月20日 — 海上突破','4月28日 — 坑道戦','5月7日 — 総攻撃','5月22日 — 陸上艦隊','5月28日 — 最後の夜','5月29日 — 最終突撃'],
+wd:['アキンジュ軽騎兵が偵察','オルバンの巨大砲が炸裂','オスマン艦隊が金角湾へ','坑道で城壁の下を攻める','イェニチェリ精鋭が猛攻','70隻を山越えで金角湾へ','月食の夜——最後の準備','夜明けの突撃——ケルコポルタ門'],
+victory:'勝利！',defeat:'陥落…',
+victoryT:'城壁は持ちこたえた！ 歴史が変わった——東ローマ帝国は生き延びた。',
+defeatT:'1453年5月29日、コンスタンティノープルは陥落した。皇帝コンスタンティノス11世は城壁で最後まで戦い、戦死。1123年続いた東ローマ帝国が終焉した。中世の終わり、近世の幕開けである。',
+surv:'耐えた Wave数',kill:'撃退した敵兵',prep:'配置時間',next:'次',
+},en:{
+title:'Constantinople',subtitle:'The Fall',
+intro:'<em>May 1453</em> — Sultan <strong>Mehmed II</strong>, age 21, leads 80,000 Ottomans against the <em>triple Theodosian Walls</em>, unbreached for 1,000 years.<br><br>As Emperor <strong>Constantine XI\'s</strong> 7,000 defenders, place units on the walls and survive the 53-day siege.<br><br>🏹 Archers, 🔥 Greek Fire, 💣 Cannons on walls. ⚔️ Militia in front. ⛓️ Chain on sea. Tap to place.',
+start:'Defend the Walls',credit:'Single HTML · No libraries · JP/EN — Pinda Lab',
+archer:'Archers',greekfire:'Greek Fire',cannon:'Cannon',wall:'Reinforce',chain:'Chain',militia:'Militia',
+retry:'Play Again',hub:'Pinda Lab',
+wn:['Apr 6 — Vanguard','Apr 12 — Bombardment','Apr 20 — Naval Assault','Apr 28 — Tunnel War','May 7 — Grand Assault','May 22 — Overland Fleet','May 28 — Last Night','May 29 — Final Storm'],
+wd:['Akıncı light cavalry scouts','Orban\'s giant cannon fires','Ottoman fleet enters Golden Horn','Sappers tunnel under walls','Janissary elite corps attack','70 ships dragged overland','Lunar eclipse — final preparations','Dawn assault — the Kerkoporta gate'],
+victory:'Victory!',defeat:'The City Falls…',
+victoryT:'The walls held! The Eastern Roman Empire survived — history changed.',
+defeatT:'On May 29, 1453, Constantinople fell. Emperor Constantine XI died fighting on the walls. The 1,123-year Eastern Roman Empire ended. The Middle Ages closed; the Modern Era began.',
+surv:'Waves survived',kill:'Enemies repelled',prep:'Placement phase',next:'Next',
+}};
+let L='ja';
+function t(k){return I[L][k]||k}
+function setLang(l){
+  L=l;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.textContent.trim()===(l==='ja'?'JP':'EN')));
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(I[l][k])el.innerHTML=I[l][k]});
+}
+setLang('ja');
+
+/* ═══════════════ Canvas ═══════════════ */
+const cv=document.getElementById('c'), cx=cv.getContext('2d');
+let W,H;
+function resize(){
+  const d=devicePixelRatio||1;
+  W=innerWidth; H=innerHeight;
+  cv.width=W*d; cv.height=H*d;
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  cx.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize',resize); resize();
+
+/* ═══════════════ Constants ═══════════════ */
+const WAVES=8;
+const DEFS=[
+  {n:'archer',  cost:50, ico:'🏹',dmg:10,rng:200,rate:50,col:'#A89B8C'},
+  {n:'greekfire',cost:120,ico:'🔥',dmg:30,rng:140,rate:100,col:'#FF6F00',splash:50},
+  {n:'cannon',  cost:200,ico:'💣',dmg:55,rng:280,rate:160,col:'#5C5248',splash:35},
+  {n:'wall',    cost:80, ico:'🛡️',heal:250},
+  {n:'chain',   cost:150,ico:'⛓️',dmg:18,rng:220,rate:80,col:'#1565C0',sea:1},
+  {n:'militia', cost:60, ico:'⚔️',dmg:14,rng:70,rate:40,col:'#7B1FA2',melee:1},
+];
+const ET={
+  ak: {hp:35, sp:1.4,dmg:5, gld:15,c:'#66BB6A',sz:6, lbl:'☆'},
+  inf:{hp:55, sp:0.9,dmg:8, gld:20,c:'#43A047',sz:8, lbl:'●'},
+  jan:{hp:110,sp:0.75,dmg:16,gld:40,c:'#2E7D32',sz:10,lbl:'☪'},
+  sg: {hp:350,sp:0.28,dmg:35,gld:80,c:'#6D4C41',sz:16,lbl:'▣'},
+  cn: {hp:550,sp:0.14,dmg:65,gld:130,c:'#4E342E',sz:20,lbl:'◉'},
+  sh: {hp:160,sp:0.65,dmg:22,gld:55,c:'#1E88E5',sz:12,lbl:'⛵',sea:1},
+  sp: {hp:45, sp:1.1,dmg:28,gld:35,c:'#558B2F',sz:7, lbl:'⛏',tunnel:1},
+};
+const WD=[
+  {e:[{t:'ak',n:18},{t:'inf',n:6}],  iv:42,g:100},
+  {e:[{t:'inf',n:14},{t:'cn',n:1}],  iv:38,g:150},
+  {e:[{t:'sh',n:10},{t:'inf',n:8}],  iv:42,g:160},
+  {e:[{t:'sp',n:12},{t:'inf',n:10}], iv:36,g:130},
+  {e:[{t:'jan',n:18},{t:'sg',n:2}],  iv:30,g:200},
+  {e:[{t:'sh',n:14},{t:'jan',n:10}], iv:34,g:190},
+  {e:[{t:'jan',n:22},{t:'cn',n:2},{t:'sg',n:3}],iv:26,g:260},
+  {e:[{t:'jan',n:28},{t:'inf',n:22},{t:'sg',n:5},{t:'cn',n:2},{t:'sh',n:8}],iv:16,g:320},
+];
+
+/* ═══════════════ State ═══════════════ */
+let G=null, mx=0, my=0;
+
+function mkGame(){
+  const wallX=W*0.32;
+  const seaY=H*0.72;
+  return {
+    ph:'prep',gold:500,
+    whp:1200,whpMax:1200,
+    wv:0,wt:0,wsi:0,wel:[],
+    kills:0,
+    defs:[],ens:[],projs:[],parts:[],
+    sd:-1,
+    wallX, seaY,
+    bt:0,go:false,won:false,tk:0,
+    pt:240,
+  };
+}
+
+function buildEL(wi){
+  const w=WD[wi]; const l=[];
+  for(const e of w.e) for(let i=0;i<e.n;i++) l.push(e.t);
+  for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]];}
+  return l;
+}
+
+function spawn(type){
+  const e=ET[type];
+  let x,y;
+  if(e.sea){
+    x=W+20; y=G.seaY+15+Math.random()*(H-G.seaY-50);
+  }else if(e.tunnel){
+    x=G.wallX+60+Math.random()*(W*0.3);
+    y=G.seaY-60+Math.random()*40;
+  }else{
+    x=W+20; y=55+Math.random()*(G.seaY-120);
+  }
+  G.ens.push({
+    type,x,y,hp:e.hp,mhp:e.hp,
+    sp:e.sp*(0.9+Math.random()*0.2),
+    dmg:e.dmg,gld:e.gld,c:e.c,sz:e.sz,
+    lbl:e.lbl,sea:e.sea,tunnel:e.tunnel,
+    at:0,fl:0,
+  });
+}
+
+/* ═══════════════ Defense ═══════════════ */
+function selDef(i){
+  if(!G||G.go)return;
+  if(G.gold<DEFS[i].cost)return;
+  G.sd=G.sd===i?-1:i;
+  document.querySelectorAll('.db').forEach((b,j)=>b.classList.toggle('sel',j===G.sd));
+}
+
+function place(x,y){
+  if(G.sd<0)return;
+  const d=DEFS[G.sd];
+  if(G.gold<d.cost)return;
+
+  if(d.n==='wall'){
+    G.whp=Math.min(G.whpMax,G.whp+d.heal);
+    G.gold-=d.cost;
+    burst(G.wallX,y,d.col||'#8B7D6B',10);
+    G.sd=-1;
+    document.querySelectorAll('.db').forEach(b=>b.classList.remove('sel'));
+    return;
+  }
+
+  const wallL=G.wallX-40, wallR=G.wallX+50;
+  if(d.sea){
+    if(y<G.seaY+10)return;
+  } else if(d.melee){
+    if(x<wallR||x>wallR+120||y>G.seaY-20||y<50)return;
+  } else {
+    if(x<wallL-10||x>wallR+10||y>G.seaY-10||y<45)return;
+  }
+
+  if(G.defs.some(dd=>Math.hypot(dd.x-x,dd.y-y)<28))return;
+
+  G.gold-=d.cost;
+  G.defs.push({ti:G.sd,x,y,cd:0,...d});
+  burst(x,y,d.col||'#D4A947',8);
+  G.sd=-1;
+  document.querySelectorAll('.db').forEach(b=>b.classList.remove('sel'));
+}
+
+/* ═══════════════ Projectile / Particle ═══════════════ */
+function fire(d,tgt){
+  const dx=tgt.x-d.x,dy=tgt.y-d.y,dist=Math.hypot(dx,dy),s=5;
+  G.projs.push({x:d.x,y:d.y,vx:dx/dist*s,vy:dy/dist*s,
+    dmg:d.dmg,splash:d.splash||0,col:d.col,life:100,
+    gf:d.n==='greekfire'});
+}
+function burst(x,y,col,n){
+  for(let i=0;i<n;i++)
+    G.parts.push({x,y,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4-1.5,
+      life:25+Math.random()*20,ml:45,col,sz:2+Math.random()*3});
+}
+
+/* ═══════════════ Banner ═══════════════ */
+function banner(main,sub){
+  G.bt=160;
+  const el=document.getElementById('wb');
+  document.getElementById('wb-t').textContent=main;
+  document.getElementById('wb-s').textContent=sub;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+/* ═══════════════ Wave start ═══════════════ */
+function startWave(){
+  if(G.wv>=WAVES){endGame(true);return;}
+  G.ph='wave'; G.wsi=0; G.wt=0;
+  G.wel=buildEL(G.wv);
+  G.gold+=WD[G.wv].g;
+  const nm=t('wn')[G.wv];
+  banner(nm.split('—')[0].trim(), nm.split('—')[1]?.trim()||'');
+  hud();
+}
+
+/* ═══════════════ End ═══════════════ */
+function endGame(won){
+  G.go=true; G.won=won;
+  document.getElementById('hud').style.display='none';
+  document.getElementById('bar').style.display='none';
+  const s=document.getElementById('scr-end');
+  s.classList.add('active');
+  document.getElementById('end-title').textContent=won?t('victory'):t('defeat');
+  document.getElementById('end-icon').textContent=won?'🏆':'☪️';
+  document.getElementById('end-score').textContent=t('surv')+': '+(G.wv+(won?0:0))+'/'+WAVES;
+  document.getElementById('end-sub').textContent=t('kill')+': '+G.kills;
+  document.getElementById('end-hist').innerHTML=won?t('victoryT'):t('defeatT');
+}
+
+/* ═══════════════ HUD ═══════════════ */
+function hud(){
+  document.getElementById('h-gold').textContent='💰 '+G.gold;
+  document.getElementById('h-wave').textContent='⚔️ Wave '+(G.wv+1)+'/'+WAVES;
+  const pct=Math.max(0,G.whp/G.whpMax*100|0);
+  document.getElementById('h-hp').textContent='🏰 '+pct+'%';
+  document.getElementById('h-hp').style.color=pct>60?'#A89B8C':pct>30?'#FF9800':'#F44336';
+  document.getElementById('h-day').textContent=t('wn')[Math.min(G.wv,WAVES-1)]?.split('—')[0].trim()||'';
+}
+
+/* ═══════════════ UPDATE ═══════════════ */
+function update(){
+  if(!G||G.go)return;
+  G.tk++;
+
+  if(G.ph==='prep'){
+    G.pt--;
+    if(G.pt<=0) startWave();
+    return;
+  }
+
+  const w=WD[G.wv];
+  if(G.wsi<G.wel.length){
+    G.wt++;
+    if(G.wt>=w.iv){G.wt=0;spawn(G.wel[G.wsi]);G.wsi++;}
+  }
+
+  for(let i=G.ens.length-1;i>=0;i--){
+    const e=G.ens[i];
+    e.fl=Math.max(0,e.fl-1);
+    const tx=e.sea?G.wallX-10:e.tunnel?G.wallX-5:G.wallX-35;
+    if(e.x>tx+4){
+      e.x-=e.sp;
+    }else{
+      e.at++;
+      if(e.at>=55){
+        e.at=0;
+        G.whp-=e.dmg;
+        burst(G.wallX,e.y,'#FF5252',6);
+        if(G.whp<=0){G.whp=0;endGame(false);return;}
+      }
+    }
+    if(e.hp<=0){
+      G.gold+=e.gld; G.kills++;
+      burst(e.x,e.y,e.c,12);
+      G.ens.splice(i,1);
+    }
+  }
+
+  for(const d of G.defs){
+    if(d.n==='wall')continue;
+    d.cd=Math.max(0,d.cd-1);
+    if(d.cd>0)continue;
+    let best=null,bd=1e9;
+    for(const e of G.ens){
+      if(d.sea&&!e.sea)continue;
+      if(!d.sea&&e.sea)continue;
+      const dist=Math.hypot(e.x-d.x,e.y-d.y);
+      if(dist<(d.rng||100)&&dist<bd){best=e;bd=dist;}
+    }
+    if(best){
+      d.cd=d.rate||50;
+      if(d.melee){
+        best.hp-=d.dmg;best.fl=6;burst(best.x,best.y,'#CE93D8',4);
+      }else{fire(d,best);}
+    }
+  }
+
+  for(let i=G.projs.length-1;i>=0;i--){
+    const p=G.projs[i];
+    p.x+=p.vx; p.y+=p.vy; p.life--;
+    let hit=false;
+    for(const e of G.ens){
+      if(Math.hypot(e.x-p.x,e.y-p.y)<e.sz+6){
+        e.hp-=p.dmg;e.fl=6;hit=true;
+        if(p.splash){
+          for(const e2 of G.ens){
+            if(e2!==e&&Math.hypot(e2.x-p.x,e2.y-p.y)<p.splash) {e2.hp-=p.dmg*0.4;e2.fl=4;}
+          }
+        }
+        burst(p.x,p.y,p.gf?'#FF6F00':'#EF5350',p.gf?14:6);
+        break;
+      }
+    }
+    if(hit||p.life<=0||p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)
+      G.projs.splice(i,1);
+  }
+
+  for(let i=G.parts.length-1;i>=0;i--){
+    const p=G.parts[i];
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.06;p.life--;
+    if(p.life<=0)G.parts.splice(i,1);
+  }
+
+  if(G.wsi>=G.wel.length&&G.ens.length===0){
+    G.wv++;
+    if(G.wv>=WAVES){endGame(true);}
+    else{G.ph='prep';G.pt=240;banner(t('wd')[G.wv-1],'');}
+    hud();
+  }
+  hud();
+}
+
+/* ═══════════════ DRAW ═══════════════ */
+function draw(){
+  cx.clearRect(0,0,W,H);
+  const night=G&&G.wv>=6;
+
+  // Sky
+  const sg=cx.createLinearGradient(0,0,0,H);
+  if(night){
+    sg.addColorStop(0,'#06061a');sg.addColorStop(0.4,'#120e22');sg.addColorStop(1,'#0a0d14');
+  }else if(G&&G.wv>=4){
+    sg.addColorStop(0,'#1a1040');sg.addColorStop(0.4,'#2a1858');sg.addColorStop(1,'#6a4080');
+  }else{
+    sg.addColorStop(0,'#14235a');sg.addColorStop(0.35,'#1e3575');sg.addColorStop(0.7,'#3a5a9a');sg.addColorStop(1,'#7a90b8');
+  }
+  cx.fillStyle=sg;cx.fillRect(0,0,W,H);
+
+  // Stars
+  if(G&&G.wv>=4){
+    cx.fillStyle='#fff';
+    for(let i=0;i<50;i++){
+      const sx=(i*137.5+G.tk*0.005)%W, sy=(i*97.3)%(H*0.55);
+      cx.globalAlpha=0.2+0.4*Math.sin(G.tk*0.015+i);
+      cx.fillRect(sx,sy,1.2,1.2);
+    }
+    cx.globalAlpha=1;
+  }
+
+  // Lunar eclipse (wave 7)
+  if(G&&G.wv===6){
+    cx.beginPath();cx.arc(W*0.65,H*0.1,18,0,Math.PI*2);cx.fillStyle='#B71C1C';cx.fill();
+    cx.beginPath();cx.arc(W*0.65+6,H*0.1-2,16,0,Math.PI*2);cx.fillStyle='#06061a';cx.fill();
+  }
+
+  if(!G){drawTitleBG();return;}
+
+  const seaY=G.seaY, wallX=G.wallX;
+
+  // Ground
+  const gg=cx.createLinearGradient(0,seaY-35,0,seaY);
+  gg.addColorStop(0,'#5a7a50');gg.addColorStop(1,'#3d5a35');
+  cx.fillStyle=gg;cx.fillRect(0,seaY-35,W,35);
+
+  // Sea
+  const sg2=cx.createLinearGradient(0,seaY,0,H);
+  sg2.addColorStop(0,'#0D47A1');sg2.addColorStop(0.5,'#1565C0');sg2.addColorStop(1,'#082844');
+  cx.fillStyle=sg2;cx.fillRect(0,seaY,W,H-seaY);
+
+  // Sea shimmer
+  cx.strokeStyle='rgba(255,255,255,0.08)';cx.lineWidth=1;
+  for(let i=0;i<4;i++){
+    cx.beginPath();
+    for(let x=0;x<W;x+=3){
+      const wy=seaY+12+i*18+Math.sin(x*0.018+G.tk*0.025+i)*3;
+      x===0?cx.moveTo(x,wy):cx.lineTo(x,wy);
+    }
+    cx.stroke();
+  }
+
+  // City silhouette
+  cx.fillStyle='#1A1410';
+  const bw=(wallX-30)/9;
+  for(let i=0;i<9;i++){
+    const bx=8+i*bw, bh=35+Math.sin(i*2.1)*25;
+    cx.fillRect(bx,seaY-35-bh,bw-4,bh);
+    cx.fillStyle=night?'rgba(255,213,79,0.6)':'#4E342E';
+    for(let wy=seaY-35-bh+8;wy<seaY-40;wy+=12){
+      cx.fillRect(bx+3,wy,3,5);
+      if(bw>18)cx.fillRect(bx+9,wy,3,5);
+    }
+    cx.fillStyle='#1A1410';
+  }
+
+  // Hagia Sophia
+  const hx=wallX*0.38, hy=seaY-85;
+  cx.fillStyle='#3E2723';
+  cx.beginPath();cx.arc(hx,hy,28,Math.PI,0);cx.fill();
+  cx.fillRect(hx-28,hy,56,50);
+  cx.fillStyle=night?'rgba(255,213,79,0.4)':'#5D4037';
+  cx.beginPath();cx.arc(hx,hy-5,18,Math.PI,0);cx.fill();
+  cx.strokeStyle='#D4A947';cx.lineWidth=2;
+  cx.beginPath();cx.moveTo(hx,hy-35);cx.lineTo(hx,hy-20);
+  cx.moveTo(hx-5,hy-30);cx.lineTo(hx+5,hy-30);cx.stroke();
+
+  // ── WALLS ──
+  const dmg=1-G.whp/G.whpMax;
+
+  // Moat (between outer wall and field)
+  cx.fillStyle='rgba(13,71,161,0.35)';
+  cx.fillRect(wallX+68,seaY-35,16,35);
+
+  // Outer wall (peribolos)
+  drawWall(wallX+50,55,seaY-35,26,dmg,'#5C5248','#4A453E');
+  // Main wall (tallest, Theodosian)
+  drawWall(wallX+5,38,seaY-35,36,dmg*0.6,'#7D6E5E','#6B5E50');
+  // Inner wall
+  drawWall(wallX-35,58,seaY-35,22,dmg*0.3,'#9B8B7B','#8A7B6B');
+
+  // Towers on main wall
+  for(let ty=75;ty<seaY-55;ty+=85){
+    cx.fillStyle='#6B5E50';
+    cx.fillRect(wallX-6,ty-8,52,22);
+    cx.fillStyle='#7D6E5E';
+    cx.fillRect(wallX-4,ty-14,48,8);
+    for(let m=0;m<6;m++){
+      cx.fillRect(wallX-3+m*8,ty-21,5,7);
+    }
+  }
+
+  // Golden Horn chain
+  if(G.defs.some(d=>DEFS[d.ti].n==='chain')){
+    cx.strokeStyle='#FFD54F';cx.lineWidth=3;
+    cx.setLineDash([8,5]);
+    cx.beginPath();cx.moveTo(wallX+10,seaY+8);cx.lineTo(W*0.7,seaY+8);cx.stroke();
+    cx.setLineDash([]);
+  }
+
+  // Defenses
+  for(const d of G.defs){
+    if(d.n==='wall')continue;
+    cx.font='18px serif';cx.textAlign='center';cx.textBaseline='middle';
+    cx.fillText(DEFS[d.ti].ico,d.x,d.y);
+    if(d.cd>0&&d.rate){
+      cx.beginPath();
+      cx.arc(d.x,d.y-12,4,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-d.cd/d.rate));
+      cx.strokeStyle='rgba(255,255,255,0.5)';cx.lineWidth=1.5;cx.stroke();
+    }
+  }
+
+  // Enemies
+  for(const e of G.ens){
+    cx.save();
+    const c=e.fl>0?'#FF5252':e.c;
+
+    if(e.sea){
+      // Ship hull
+      cx.fillStyle=c;
+      cx.beginPath();
+      cx.moveTo(e.x-e.sz*1.2,e.y+2);
+      cx.quadraticCurveTo(e.x-e.sz*0.8,e.y+e.sz*0.7,e.x+e.sz*0.8,e.y+e.sz*0.7);
+      cx.lineTo(e.x+e.sz*1.2,e.y+2);
+      cx.lineTo(e.x+e.sz,e.y-e.sz*0.3);
+      cx.lineTo(e.x-e.sz,e.y-e.sz*0.3);
+      cx.closePath();cx.fill();
+      // Mast & sail
+      cx.strokeStyle='#5D4037';cx.lineWidth=1.5;
+      cx.beginPath();cx.moveTo(e.x,e.y-e.sz*0.3);cx.lineTo(e.x,e.y-e.sz*1.4);cx.stroke();
+      cx.fillStyle='#ECEFF1';
+      cx.beginPath();cx.moveTo(e.x+1,e.y-e.sz*1.3);
+      cx.lineTo(e.x+e.sz*0.7,e.y-e.sz*0.6);
+      cx.lineTo(e.x+1,e.y-e.sz*0.4);cx.closePath();cx.fill();
+    } else if(e.type==='sg'){
+      // Siege tower
+      cx.fillStyle=c;
+      cx.fillRect(e.x-e.sz*0.5,e.y-e.sz*1.1,e.sz,e.sz*2.2);
+      cx.fillStyle='#3E2723';
+      cx.fillRect(e.x-e.sz*0.4,e.y-e.sz*0.9,e.sz*0.8,e.sz*0.4);
+      cx.fillRect(e.x-e.sz*0.4,e.y+e.sz*0.1,e.sz*0.8,e.sz*0.4);
+      cx.fillStyle='#1A1A1A';
+      cx.beginPath();cx.arc(e.x-e.sz*0.3,e.y+e.sz*1.1,3.5,0,Math.PI*2);
+      cx.arc(e.x+e.sz*0.3,e.y+e.sz*1.1,3.5,0,Math.PI*2);cx.fill();
+    } else if(e.type==='cn'){
+      // Orban's cannon
+      cx.fillStyle='#2C2C2C';
+      cx.fillRect(e.x-e.sz*0.2,e.y-e.sz*0.45,e.sz*1.3,e.sz*0.9);
+      cx.fillStyle=c;
+      cx.fillRect(e.x-e.sz*0.8,e.y-e.sz*0.2,e.sz*0.7,e.sz*0.4);
+      cx.beginPath();cx.arc(e.x-e.sz*0.8,e.y,e.sz*0.2,0,Math.PI*2);cx.fill();
+      cx.fillStyle='#5D4037';
+      cx.beginPath();cx.arc(e.x+e.sz*0.3,e.y+e.sz*0.45,4,0,Math.PI*2);
+      cx.arc(e.x+e.sz*0.8,e.y+e.sz*0.45,4,0,Math.PI*2);cx.fill();
+    } else {
+      // Soldier
+      cx.fillStyle=c;
+      cx.beginPath();cx.arc(e.x,e.y,e.sz,0,Math.PI*2);cx.fill();
+      // Shield highlight
+      cx.fillStyle='rgba(255,255,255,0.15)';
+      cx.beginPath();cx.arc(e.x-e.sz*0.2,e.y-e.sz*0.2,e.sz*0.5,0,Math.PI*2);cx.fill();
+      // Label
+      if(e.lbl!=='●'){
+        cx.fillStyle='#fff';cx.font=(e.sz*0.9)+'px serif';
+        cx.textAlign='center';cx.textBaseline='middle';
+        cx.fillText(e.lbl,e.x,e.y);
+      }
+    }
+
+    // HP bar
+    if(e.hp<e.mhp){
+      const bw=e.sz*2.2,bx=e.x-bw/2,by=e.y-e.sz-8;
+      cx.fillStyle='#222';cx.fillRect(bx,by,bw,3);
+      const r=e.hp/e.mhp;
+      cx.fillStyle=r>0.5?'#66BB6A':r>0.25?'#FFA726':'#EF5350';
+      cx.fillRect(bx,by,bw*r,3);
+    }
+    cx.restore();
+  }
+
+  // Projectiles
+  for(const p of G.projs){
+    if(p.gf){
+      cx.fillStyle='#FF6F00';cx.beginPath();cx.arc(p.x,p.y,4.5,0,Math.PI*2);cx.fill();
+      cx.fillStyle='#FFA726';cx.beginPath();cx.arc(p.x-p.vx*2,p.y-p.vy*2,3,0,Math.PI*2);cx.fill();
+      cx.fillStyle='#FFCC02';cx.beginPath();cx.arc(p.x-p.vx*3.5,p.y-p.vy*3.5,1.5,0,Math.PI*2);cx.fill();
+    }else{
+      cx.fillStyle=p.col||'#aaa';cx.beginPath();cx.arc(p.x,p.y,3,0,Math.PI*2);cx.fill();
+    }
+  }
+
+  // Particles
+  for(const p of G.parts){
+    cx.globalAlpha=p.life/p.ml;cx.fillStyle=p.col;
+    cx.fillRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz);
+  }
+  cx.globalAlpha=1;
+
+  // Placement ghost
+  if(G.sd>=0&&!G.go){
+    cx.globalAlpha=0.45;cx.font='22px serif';cx.textAlign='center';cx.textBaseline='middle';
+    cx.fillText(DEFS[G.sd].ico,mx,my);
+    const d=DEFS[G.sd];
+    if(d.rng){
+      cx.beginPath();cx.arc(mx,my,d.rng,0,Math.PI*2);
+      cx.strokeStyle='rgba(212,169,71,0.25)';cx.lineWidth=1;cx.stroke();
+    }
+    cx.globalAlpha=1;
+  }
+
+  // Prep overlay
+  if(G.ph==='prep'&&!G.go){
+    cx.fillStyle='rgba(0,0,0,0.3)';cx.fillRect(0,0,W,H);
+    cx.font='bold 22px Georgia';cx.textAlign='center';cx.fillStyle='#D4A947';
+    const s=Math.ceil(G.pt/60);
+    cx.fillText(t('prep')+' '+s+'s',W/2,H/2-15);
+    cx.font='14px Georgia';cx.fillStyle='#E8D5B7';
+    cx.fillText(t('next')+': '+t('wn')[G.wv],W/2,H/2+12);
+  }
+
+  // Wall HP vertical bar (left edge, subtle)
+  const r=G.whp/G.whpMax;
+  const hbX=8, hbW=6, hbTop=52, hbH=seaY-90;
+  cx.fillStyle='rgba(0,0,0,0.4)';cx.fillRect(hbX,hbTop,hbW,hbH);
+  cx.fillStyle=r>0.6?'rgba(102,187,106,0.7)':r>0.3?'rgba(255,167,38,0.8)':'rgba(239,83,80,0.9)';
+  const bh=hbH*r;
+  cx.fillRect(hbX,hbTop+hbH-bh,hbW,bh);
+  cx.strokeStyle='rgba(255,255,255,0.1)';cx.lineWidth=0.5;
+  cx.strokeRect(hbX,hbTop,hbW,hbH);
+}
+
+function drawWall(x,top,bot,w,dmg,col,colDk){
+  const h=bot-top;
+  // Wall body
+  const wg=cx.createLinearGradient(x-w/2,0,x+w/2,0);
+  wg.addColorStop(0,colDk);wg.addColorStop(0.3,col);wg.addColorStop(0.7,col);wg.addColorStop(1,colDk);
+  cx.fillStyle=wg;
+  cx.fillRect(x-w/2,top,w,h);
+
+  // Stone lines
+  cx.strokeStyle='rgba(0,0,0,0.15)';cx.lineWidth=0.5;
+  for(let sy=top+12;sy<bot;sy+=14){
+    cx.beginPath();cx.moveTo(x-w/2,sy);cx.lineTo(x+w/2,sy);cx.stroke();
+    const off=(sy/14|0)%2===0?w*0.4:0;
+    cx.beginPath();cx.moveTo(x-w/2+off,sy);cx.lineTo(x-w/2+off,sy+14);cx.stroke();
+  }
+
+  // Merlons at top
+  cx.fillStyle=col;
+  const mw=7,mg=5;
+  for(let mx2=x-w/2;mx2<x+w/2;mx2+=mw+mg){
+    cx.fillRect(mx2,top-8,mw,8);
+  }
+
+  // Damage
+  if(dmg>0.15){
+    cx.strokeStyle='rgba(20,10,5,0.5)';cx.lineWidth=1.5;
+    const cn=Math.floor(dmg*6);
+    for(let i=0;i<cn;i++){
+      const cy=top+h*0.2+h*0.6*(i/(cn+1));
+      cx.beginPath();
+      cx.moveTo(x-w/2+2,cy);
+      cx.lineTo(x-w/4,cy+4*Math.sin(i*2.3));
+      cx.lineTo(x,cy-3*Math.cos(i*1.7));
+      cx.lineTo(x+w/4,cy+5*Math.sin(i*3.1));
+      cx.lineTo(x+w/2-2,cy);
+      cx.stroke();
+    }
+  }
+  if(dmg>0.4){
+    cx.fillStyle='rgba(92,82,72,0.6)';
+    for(let i=0;i<Math.floor(dmg*5);i++){
+      const rx=x+w*1.2*(Math.sin(i*4.1)-0.3);
+      cx.fillRect(rx,bot-2+Math.random()*6,5+Math.random()*4,4+Math.random()*3);
+    }
+  }
+}
+
+function drawTitleBG(){
+  const t2=Date.now()*0.001;
+  const sg=cx.createLinearGradient(0,0,0,H);
+  sg.addColorStop(0,'#06061a');sg.addColorStop(0.4,'#120e22');sg.addColorStop(1,'#0a0d14');
+  cx.fillStyle=sg;cx.fillRect(0,0,W,H);
+
+  cx.fillStyle='#fff';
+  for(let i=0;i<45;i++){
+    const sx=(i*137.5)%W,sy=(i*97.3)%(H*0.55);
+    cx.globalAlpha=0.2+0.3*Math.sin(t2*0.4+i);
+    cx.fillRect(sx,sy,1.3,1.3);
+  }
+  cx.globalAlpha=1;
+
+  // Wall silhouette
+  const wx=W*0.32;
+  cx.fillStyle='#0f0c0a';
+  cx.fillRect(wx-15,H*0.2,30,H*0.52);
+  cx.fillRect(wx+30,H*0.22,20,H*0.50);
+  cx.fillRect(wx-40,H*0.25,16,H*0.47);
+  for(let i=0;i<4;i++){
+    cx.fillRect(wx-20,H*0.2+i*H*0.1,50,14);
+  }
+
+  // Fire glow
+  const gx=W*0.68,gy=H*0.55;
+  const fg=cx.createRadialGradient(gx,gy,0,gx,gy,90);
+  fg.addColorStop(0,'rgba(255,111,0,0.12)');fg.addColorStop(1,'rgba(255,111,0,0)');
+  cx.fillStyle=fg;cx.beginPath();cx.arc(gx,gy,90,0,Math.PI*2);cx.fill();
+
+  // Cannon outlines
+  cx.fillStyle='#0a0a0a';
+  for(let i=0;i<3;i++){
+    const ccx=W*0.55+i*55,ccy=H*0.6;
+    cx.fillRect(ccx-12,ccy-4,28,8);
+    cx.beginPath();cx.arc(ccx+16,ccy,5,0,Math.PI*2);cx.fill();
+  }
+
+  // Sea
+  cx.fillStyle='#050e1a';cx.fillRect(0,H*0.72,W,H*0.28);
+}
+
+/* ═══════════════ Input ═══════════════ */
+cv.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
+cv.addEventListener('pointerdown',e=>{
+  if(!G||G.go)return;
+  mx=e.clientX;my=e.clientY;
+  place(mx,my);
+});
+
+/* ═══════════════ Start ═══════════════ */
+function beginGame(){
+  G=mkGame();
+  document.getElementById('scr-title').classList.remove('active');
+  document.getElementById('scr-end').classList.remove('active');
+  document.getElementById('hud').style.display='flex';
+  document.getElementById('bar').style.display='flex';
+  hud();
+  banner(t('wn')[0].split('—')[0].trim(),t('wd')[0]);
+}
+
+/* ═══════════════ Loop ═══════════════ */
+let lt=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(ts-lt<16)return;
+  lt=ts;
+  resize();
+  update();
+  draw();
+}
+
+// Also run with setInterval for backgrounded tabs
+setInterval(()=>{if(G&&!G.go){update();}},20);
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
